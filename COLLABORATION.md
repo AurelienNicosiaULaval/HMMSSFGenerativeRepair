@@ -18,7 +18,7 @@ papier.
 
 ## État vérifié au 14 juillet 2026
 
-- Le manuscrit compile en 25 pages, sans citation ni référence LaTeX non
+- Le manuscrit compile en 24 pages, sans citation ni référence LaTeX non
   résolue.
 - Les tests unitaires du paquet réussissent.
 - La validation structurelle des scénarios S0 à S8 réussit.

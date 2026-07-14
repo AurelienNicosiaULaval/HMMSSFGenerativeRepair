@@ -268,7 +268,7 @@ state_uncertainty_results_text <- function(summary) {
 
 simulation_interpretation_text <- function(config) {
   paste0(
-    "These patterns are best read as preliminary simulation evidence for the proposed diagnostics. ",
+    "The numerical patterns remain provisional at the scale of this run. ",
     "The aggregate rejection frequencies weight every finite diagnostic-state row equally; candidates with more states therefore contribute more rows, so these summaries are descriptive rather than balanced scenario-level estimands. ",
     simulation_run_interpretation_note(config),
     " The final article-scale run should use the same reporting structure, but the numerical claims should be updated after the high-replicate run has stabilized rejection-frequency estimates."

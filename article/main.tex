@@ -1109,57 +1109,46 @@ transition structure, memory, or richer state-specific movement kernels.
 
 \section{Simulation study}
 
-This section implements the simulation programme using the
-\code{HMMSSFGenerativeRepair} package. The simulation scripts are kept outside
-the package, in \code{analysis/simulation\_study/}, and call the package
-workflows directly. In particular, scenarios represented by HMM-SSF-compatible
-model objects use \code{diagnose\_hmmssf()}, while scenarios with precomputed
-state paths and trajectories use \code{diagnose\_hmmssf\_simulations()}. This
-keeps the article analysis reproducible without duplicating the diagnostic
-implementation.
+The simulation programme is implemented with
+\code{HMMSSFGenerativeRepair}. Scripts in
+\code{analysis/simulation\_study/} call the package workflows directly:
+\code{diagnose\_hmmssf()} is used for HMM-SSF-compatible candidate objects,
+whereas \code{diagnose\_hmmssf\_simulations()} handles precomputed trajectories
+and state paths. The analysis code therefore remains separate from the package
+implementation while using the same diagnostic functions.
 
-The simulation study has four goals. First, it should assess calibration under
-well-specified HMM-SSF candidate structures: when the supplied generative
-reference matches the data-generating process, the observed trajectory should
-not be systematically extreme relative to that reference distribution. Second, it should evaluate diagnostic
-sensitivity under controlled misspecification, with each scenario targeting a
-distinct model component. Third, it should determine whether trajectory-level
-and state-process diagnostics identify different failure modes. Fourth, it
-should clarify how conclusions depend on the way latent state uncertainty is
-handled during simulation.
+The study addresses four questions: whether the diagnostics are calibrated
+when the generative reference is correctly specified; which diagnostics react
+to controlled misspecification of individual model components; whether
+trajectory-level and state-process summaries identify different failures; and
+how the conclusions change with the treatment of latent-state uncertainty.
 
 \paragraph{General protocol.}
-All executed scenarios use the same basic workflow. A known data-generating
-process is used to simulate a movement trajectory, one or more candidate
-HMM-SSF-compatible model objects are constructed for that trajectory, and the
-diagnostic workflow generates replicated trajectories and state sequences from
-each candidate object. The diagnostic workflow then compares the observed
-synthetic trajectory with the model-generated replicates. For each scenario,
-the outputs are Monte Carlo p-values, observed discrepancies,
-simulation-reference variability, diagnostic sharpness, and rejection
-frequencies across independent replicate data sets.
+Each executed scenario begins with a synthetic trajectory from a known
+generating process. One or more HMM-SSF-compatible references are then built
+for that trajectory and used to generate replicate trajectories and state
+sequences. Comparisons with the synthetic observation yield Monte Carlo
+p-values, observed discrepancies, reference variability, diagnostic sharpness,
+and rejection frequencies across independent data sets.
 
-The embedded implementation is a controlled diagnostic-engine study rather
-than an end-to-end model-fitting study. Within each replicate, parameters and
-state references are supplied by the scenario design. Depending on the
-scenario, the state sequence is the simulated generating sequence, a
-deterministic mapping of it, or a separately simulated reference sequence.
-The scripts do not re-estimate an HMM-SSF from each synthetic trajectory.
-Consequently, the labels ``model'' and ``candidate'' below identify supplied
-generative specifications, not independently fitted estimators. A separate
-simulation with estimation, convergence assessment, label alignment, and
-parameter uncertainty is required before making claims about fitting
-performance or statistical power.
+These experiments evaluate diagnostic behaviour under controlled inputs, not
+model-estimation performance. Parameters and state references are fixed by the
+scenario design. The supplied state sequence may be the generating sequence, a
+deterministic mapping of that sequence, or a separately simulated reference.
+No HMM-SSF is re-estimated from the synthetic trajectory. Accordingly,
+``model'' and ``candidate'' refer below to generative specifications rather
+than independently fitted estimators. Studying the combined effects of
+estimation, convergence, label alignment, and parameter uncertainty requires a
+separate experiment.
 
-The default synthetic landscape will contain one smooth habitat covariate and,
-for the barrier scenarios, one linear barrier. The default behavioural
-interpretation will use an encamped state with short, tortuous steps and a
-travelling state with longer, more persistent movement. Step lengths will be
-generated from state-specific positive distributions, turning angles from
-state-specific circular distributions, and endpoint weights from
-state-specific selection coefficients. Unless a scenario explicitly changes
-one component, the candidate reference contains the same covariates and the
-same number of states as the data-generating process.
+The design uses a smooth habitat covariate and adds a linear barrier in S6.
+Behaviour is represented by an encamped state with short, tortuous steps and a
+travelling state with longer, more persistent movement. State-specific
+positive distributions govern step length, circular distributions govern
+turning angle, and state-specific coefficients determine endpoint selection.
+Except for the component deliberately altered in a given scenario, the
+candidate reference retains the covariates and number of states of the
+generating process.
 
 \begin{table}[ht]
 \centering
@@ -1214,95 +1203,75 @@ Robustness of state-process diagnostics to the state-assignment rule. \\
 \FloatBarrier
 
 \paragraph{Scenario S0: well-specified two-state HMM-SSF.}
-The data-generating process will be a two-state HMM-SSF with one encamped state
-and one travelling state. The two states will differ in step-length scale,
-turning-angle concentration, habitat-selection strength, and persistence. The
-candidate object uses the generating parameters and the simulated state path
-as its state reference. This scenario is the
-calibration check for the entire workflow. The expected result is that
-trajectory-level and state-process p-values are not systematically small,
-apart from finite-sample and Monte Carlo effects.
+S0 generates trajectories from a two-state HMM-SSF with encamped and travelling
+states that differ in step-length scale, turning-angle concentration,
+habitat-selection strength, and persistence. The candidate reference uses the
+generating parameters and the simulated state path. This is the calibration
+case: apart from finite-sample and Monte Carlo variation, neither the
+trajectory-level nor the state-process p-values should concentrate near zero.
 
 \paragraph{Scenario S1: single-state approximation to a two-state process.}
-The data-generating process will be the same as in S0, but the candidate
-comparison includes a one-state SSF surrogate and the correctly specified
-two-state HMM-SSF reference. This scenario tests the main motivation for the HMM extension of the
-single-state framework. The one-state model may reproduce parts of the spatial
-footprint, especially when the two states use similar areas, but it should
-struggle to reproduce displacement scaling and path geometry. The primary
-diagnostics are MSD and sinuosity; UD is included to show that spatial
-compatibility alone does not imply dynamic adequacy.
+S1 retains the generating process from S0 and compares its two-state reference
+with a one-state SSF surrogate. The surrogate may recover part of the spatial
+footprint when both states use similar areas, but it should reproduce
+displacement scaling and path geometry less well. MSD and sinuosity are the
+primary diagnostics; UD provides a contrasting case in which spatial
+compatibility need not imply adequate movement dynamics.
 
 \paragraph{Scenario S2: incorrect number of states.}
-The data-generating process will contain three states: an encamped state, an
-intermediate movement state, and a travelling state. Candidate surrogates with
-one, two, three, and four states are constructed by mapping the simulated state
-sequence to the requested number of states and deriving the corresponding
-reference transitions. The purpose is to distinguish
-underfitting from overfitting. Models with too few states should show
-state-conditioned movement discrepancies, distorted occupancy, and possible
-MSD or sinuosity failures. Models with too many states may generate redundant
-or poorly occupied regimes, which should appear in occupancy, transition, and
-state-conditioned diagnostics.
+S2 uses encamped, intermediate, and travelling states. Candidate surrogates
+with one to four states are obtained by mapping the simulated sequence to the
+requested state count and deriving the corresponding reference transitions.
+Too few states should distort occupancy and state-conditioned movement, with
+possible consequences for MSD and sinuosity. An extra state may instead create
+redundant or sparsely occupied regimes, visible in occupancy, transition, and
+state-conditioned summaries.
 
 \paragraph{Scenario S3: missing time-varying transition structure.}
-The data-generating process will use a two-state HMM-SSF in which the
-transition matrix depends on a cyclic temporal covariate, such as time of day.
-The candidate comparison includes the time-averaged fixed TPM and the
-generating time-varying TPM, both with the simulated state path supplied as the
-state reference. The goal is to test whether the diagnostics detect
-temporal organization in the state process that is not visible from the
-state-specific movement kernels alone. The primary diagnostics are occupancy
-through time, switching rate, residence time, transition counts, and MSD.
+In S3, a cyclic temporal covariate controls the transition matrix of a
+two-state HMM-SSF. The time-averaged fixed TPM is compared with the generating
+time-varying TPM, while the simulated state path is held fixed as the state
+reference. Occupancy through time, switching rate, residence time, transition
+counts, and MSD are used to assess temporal organization that cannot be read
+from the movement kernels alone.
 
 \paragraph{Scenario S4: misspecified movement kernel.}
-The data-generating process will keep the correct state-transition and
-selection structure, but one state will have a movement distribution that is
-not available to the simplified candidate. For example, the travelling
-state may have heavier-tailed step lengths or stronger directional persistence
-than that candidate allows. The comparison includes the simplified movement
-kernel and the generating movement kernel, with the transition process and
-state path held fixed. This scenario targets state-specific step-length discrepancies,
+S4 holds the transition and selection structures fixed but replaces the
+generating movement kernel with a simpler alternative. The generating kernel
+allows heavier-tailed travelling steps and stronger directional persistence
+than the alternative. The comparison focuses on state-specific step length,
 turning-angle concentration, within-state MSD, and global MSD.
 
 \paragraph{Scenario S5: misspecified habitat selection.}
-The data-generating process will include state-specific habitat selection. For
-example, the encamped state may strongly select high values of the habitat
-covariate, while the travelling state may respond weakly or in the opposite
-direction. Three candidate structures are compared: no habitat effect, a
-shared habitat coefficient across states, and the generating state-specific
-effect. This scenario tests whether the UD diagnostic
-and state-conditioned summaries can detect selection misspecification even
-when movement kernels and transition probabilities are otherwise adequate.
+S5 generates state-specific habitat selection, with strong selection by the
+encamped state and a weaker or opposite response by the travelling state. The
+three references impose no habitat effect, a shared coefficient, or the
+generating state-specific effects. UD and state-conditioned summaries then
+measure selection misspecification while movement and transition components
+remain unchanged.
 
 \paragraph{Scenario S6: misspecified barrier response.}
-The data-generating process will include a linear barrier that affects
-movement differently by state. For example, the encamped state may rarely
-cross the barrier, while the travelling state may cross it with lower but
-nonzero resistance. Candidate structures will omit the barrier, include a
-common barrier effect, or include the correct state-specific barrier response.
-The primary diagnostic is the barrier-crossing statistic, interpreted jointly
-with state occupancy near the barrier and state-conditioned crossing
-opportunities.
+The planned S6 design adds a linear barrier with state-dependent resistance.
+The encamped state rarely crosses, whereas the travelling state faces lower
+but nonzero resistance. References with no barrier effect, a common effect,
+and the generating state-specific effect are to be compared through the
+barrier-crossing statistic, occupancy near the barrier, and state-conditioned
+crossing opportunities.
 
 \paragraph{Scenario S7: residence-time memory.}
-The data-generating process will use an HSMM-like state sequence with
-non-geometric residence times, while keeping HMM-like state-specific movement
-and selection kernels. The comparison uses a geometric HMM reference whose
-mean dwell times match the semi-Markov design. This scenario is designed
-to answer whether the residence-time diagnostics can detect memory in the
-latent process. The expected signature is that residence-time and
-geometric-dwell diagnostics reject, while occupancy and average switching rate
-may remain compatible.
+S7 combines non-geometric, semi-Markov residence times with otherwise HMM-like
+movement and selection kernels. Its geometric HMM reference matches the mean
+dwell times of the generating process. Residence-time and geometric-dwell
+diagnostics should reveal the memory violation even when occupancy and average
+switching rate remain compatible.
 
 \paragraph{Scenario S8: state uncertainty and weak state separation.}
-The data-generating process will be a two-state HMM-SSF whose state-specific
-movement kernels and habitat coefficients are deliberately similar. The
-supplied candidate uses the generating transition and movement
-parameters, the simulated state path as its Viterbi reference, and controlled
-emission scores that induce weak separation. Diagnostics are computed using
-Markov, Viterbi-conditioned, posterior-path, and Viterbi-tube simulations. This scenario tests whether state-process
-conclusions are robust to state uncertainty or depend on a single decoded path.
+S8 deliberately reduces the separation between two state-specific movement
+kernels and habitat coefficients. The candidate retains the generating
+transition and movement parameters, uses the simulated path as its Viterbi
+reference, and assigns controlled emission scores. Markov,
+Viterbi-conditioned, posterior-path, and Viterbi-tube simulations reveal
+whether state-process conclusions depend on the latent-path treatment.
 
 \paragraph{Reporting structure.}
 Calibration is assessed from S0 using the distribution of p-values across
