@@ -71,3 +71,20 @@ test_that("diagnose_hmmssf_simulations handles precomputed tracks", {
   expect_true(all(is.finite(diag$diagnostics$p_value)))
   expect_true("state_residence_geometric" %in% diag$diagnostics$diagnostic)
 })
+
+test_that("sharpness can be omitted without hiding compatibility", {
+  fit <- example_hmmssf_list(n = 20, seed = 61)
+  diag <- diagnose_hmmssf(
+    fit = fit,
+    observed_track = fit$observed_track,
+    n_sims = 5,
+    methods = "markov",
+    diagnostics = "sinuosity",
+    sharpness = FALSE,
+    seed = 62
+  )
+
+  expect_true(all(is.na(diag$diagnostics$sharpness_value)))
+  expect_true(all(diag$diagnostics$sharpness_label == "not_requested"))
+  expect_true(all(grepl("^(pass|fail)", diag$diagnostics$interpretation_label)))
+})

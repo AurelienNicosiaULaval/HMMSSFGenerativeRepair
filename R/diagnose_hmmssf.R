@@ -10,8 +10,11 @@
 #' @param n_sims Number of simulations per method.
 #' @param methods Simulation methods.
 #' @param diagnostics Diagnostic names.
-#' @param sharpness Should sharpness be computed?
-#' @param parameter_uncertainty Should parameter uncertainty be requested?
+#' @param sharpness Should sharpness be reported and used in interpretation?
+#' @param parameter_uncertainty Should the experimental parameter-uncertainty
+#'   request be enabled? Kernel-specific remapping is not implemented, so the
+#'   current simulator uses fixed parameters and reports a warning when this is
+#'   `TRUE`.
 #' @param epsilon Viterbi tube tolerance.
 #' @param barriers Optional barriers for future barrier diagnostics.
 #' @param raster_template Optional raster template for future UD diagnostics.
@@ -42,7 +45,7 @@ diagnose_hmmssf <- function(
     "habitat_use_by_state"
   ),
   sharpness = TRUE,
-  parameter_uncertainty = TRUE,
+  parameter_uncertainty = FALSE,
   epsilon = NULL,
   barriers = NULL,
   raster_template = NULL,
@@ -88,6 +91,10 @@ diagnose_hmmssf <- function(
 
   table <- do.call(rbind, diagnostic_tables)
   rownames(table) <- NULL
+  if (!isTRUE(sharpness)) {
+    table$sharpness_value <- NA_real_
+    table$sharpness_label <- "not_requested"
+  }
   table <- interpret_hmmssf_diagnostics(table)
   comparison <- compare_simulation_methods(table)
   out <- list(

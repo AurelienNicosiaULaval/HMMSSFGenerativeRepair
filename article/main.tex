@@ -30,6 +30,13 @@
     \fbox{\parbox{0.9\linewidth}{Figure file not found: \texttt{#2}}}%
   }%
 }
+\newcommand{\maybeinput}[1]{%
+  \IfFileExists{#1}{%
+    \input{#1}%
+  }{%
+    \fbox{\parbox{0.9\linewidth}{Generated file not found: \texttt{#1}}}%
+  }%
+}
 \setlength{\emergencystretch}{3em}
 
 \title{Beyond the Next Step for Latent-State Movement Models: Generative Validation Diagnostics for Hidden Markov Step-Selection Functions}
@@ -1053,28 +1060,28 @@ single decoded state path as fixed.
 \subsubsection*{Viterbi-tube generation}
 
 Viterbi-tube generation is a sensitivity strategy centred on the Viterbi path.
-Let $d(s_{1:T},\hat{s}_{1:T}^{V})$ be a distance between state sequences, for
-example a Hamming distance or another application-specific discrepancy. For a
-tolerance $\epsilon$, define the tube around the Viterbi path as
+Let
+\(
+  \ell(s_{1:T}) = \log p_{\hat{\theta}}(s_{1:T},x_{1:T})
+\)
+denote the log joint score of a state path and the observed trajectory. For a
+non-negative tolerance $\epsilon$, the implemented tube is the score-constrained
+set
 \begin{equation*}
   \mathcal{T}_{\epsilon}(\hat{s}^{V})
   =
-  \{s_{1:T}: d(s_{1:T},\hat{s}_{1:T}^{V})\le \epsilon\}.
+  \left\{s_{1:T}:
+  \ell(\hat{s}_{1:T}^{V})-\ell(s_{1:T})\le \epsilon
+  \right\}.
 \end{equation*}
-The idealized Viterbi-tube strategy samples from the posterior distribution
-restricted to this tube:
-\begin{equation*}
-  \Pr_{\hat{\theta}}(S_{1:T}^{\ast}=s_{1:T}
-  \given X_{1:T}=x_{1:T}, S_{1:T}\in\mathcal{T}_{\epsilon})
-  =
-  \frac{
-    p_{\hat{\theta}}(s_{1:T}\given x_{1:T})
-    \ind\{s_{1:T}\in\mathcal{T}_{\epsilon}(\hat{s}^{V})\}
-  }{
-    \sum_{\tilde{s}_{1:T}\in\mathcal{T}_{\epsilon}(\hat{s}^{V})}
-    p_{\hat{\theta}}(\tilde{s}_{1:T}\given x_{1:T})
-  }.
-\end{equation*}
+The implementation uses dynamic-programming maximum-suffix bounds. At each
+traceback step, it retains only next states for which at least one completion
+can reach the score threshold, and it stochastically favours higher-scoring
+admissible completions. Every returned path therefore belongs to
+$\mathcal{T}_{\epsilon}(\hat{s}^{V})$. The stochastic traceback is not an exact
+draw from the posterior distribution conditional on this tube, so its output
+must be interpreted as a score-constrained sensitivity reference rather than
+as posterior state-path uncertainty.
 The spatial trajectory is then simulated conditionally on the sampled path.
 This strategy is not intended as a new ecological model. It asks whether the
 diagnostic conclusions depend on one exact Viterbi sequence or remain stable
@@ -1102,15 +1109,19 @@ transition structure, memory, or richer state-specific movement kernels.
 
 \section{Simulation study}
 
-This section defines the proposed simulation programme. No simulation results
-are reported at this stage. The objective is to specify a design that can be
-discussed before implementation, so that the final study tests the
-methodological claims of the paper rather than only illustrating the software.
+This section implements the simulation programme using the
+\code{HMMSSFGenerativeRepair} package. The simulation scripts are kept outside
+the package, in \code{analysis/simulation\_study/}, and call the package
+workflows directly. In particular, scenarios represented by HMM-SSF-compatible
+model objects use \code{diagnose\_hmmssf()}, while scenarios with precomputed
+state paths and trajectories use \code{diagnose\_hmmssf\_simulations()}. This
+keeps the article analysis reproducible without duplicating the diagnostic
+implementation.
 
 The simulation study has four goals. First, it should assess calibration under
-well-specified HMM-SSFs: when the fitted model matches the data-generating
-process, the observed trajectory should not be systematically extreme relative
-to the fitted generative distribution. Second, it should evaluate diagnostic
+well-specified HMM-SSF candidate structures: when the supplied generative
+reference matches the data-generating process, the observed trajectory should
+not be systematically extreme relative to that reference distribution. Second, it should evaluate diagnostic
 sensitivity under controlled misspecification, with each scenario targeting a
 distinct model component. Third, it should determine whether trajectory-level
 and state-process diagnostics identify different failure modes. Fourth, it
@@ -1118,14 +1129,27 @@ should clarify how conclusions depend on the way latent state uncertainty is
 handled during simulation.
 
 \paragraph{General protocol.}
-All scenarios will use the same basic workflow. A known data-generating process
-will be used to simulate a movement trajectory, the candidate model or models
-will be fitted to that trajectory, and the fitted model will be used to
-generate replicated trajectories and state sequences. The diagnostic workflow
-will then compare the observed simulated trajectory with the model-generated
-replicates. For each scenario, the planned outputs are Monte Carlo p-values,
-observed discrepancies, simulation-reference variability, diagnostic sharpness,
-and rejection frequencies across independent replicate data sets.
+All executed scenarios use the same basic workflow. A known data-generating
+process is used to simulate a movement trajectory, one or more candidate
+HMM-SSF-compatible model objects are constructed for that trajectory, and the
+diagnostic workflow generates replicated trajectories and state sequences from
+each candidate object. The diagnostic workflow then compares the observed
+synthetic trajectory with the model-generated replicates. For each scenario,
+the outputs are Monte Carlo p-values, observed discrepancies,
+simulation-reference variability, diagnostic sharpness, and rejection
+frequencies across independent replicate data sets.
+
+The embedded implementation is a controlled diagnostic-engine study rather
+than an end-to-end model-fitting study. Within each replicate, parameters and
+state references are supplied by the scenario design. Depending on the
+scenario, the state sequence is the simulated generating sequence, a
+deterministic mapping of it, or a separately simulated reference sequence.
+The scripts do not re-estimate an HMM-SSF from each synthetic trajectory.
+Consequently, the labels ``model'' and ``candidate'' below identify supplied
+generative specifications, not independently fitted estimators. A separate
+simulation with estimation, convergence assessment, label alignment, and
+parameter uncertainty is required before making claims about fitting
+performance or statistical power.
 
 The default synthetic landscape will contain one smooth habitat covariate and,
 for the barrier scenarios, one linear barrier. The default behavioural
@@ -1134,19 +1158,19 @@ travelling state with longer, more persistent movement. Step lengths will be
 generated from state-specific positive distributions, turning angles from
 state-specific circular distributions, and endpoint weights from
 state-specific selection coefficients. Unless a scenario explicitly changes
-one component, the fitted model will contain the same covariates and the same
-number of states as the data-generating process.
+one component, the candidate reference contains the same covariates and the
+same number of states as the data-generating process.
 
 \begin{table}[ht]
 \centering
-\caption{Planned simulation scenarios for evaluating HMM-SSF generative diagnostics.}
+\caption{Simulation scenarios for evaluating HMM-SSF generative diagnostics.}
 \label{tab:simulation-plan}
 \renewcommand{\arraystretch}{1.15}
 \setlength{\tabcolsep}{3pt}
 \footnotesize
 \begin{tabular}{p{0.08\linewidth}p{0.22\linewidth}p{0.27\linewidth}p{0.31\linewidth}}
 \toprule
-ID & Purpose & Fitted models & Primary diagnostic target \\
+ID & Purpose & Candidate structures & Primary diagnostic target \\
 \midrule
 S0 & Calibration under a correct two-state HMM-SSF. &
 Correct two-state HMM-SSF. &
@@ -1157,7 +1181,7 @@ One-state SSF and correct two-state HMM-SSF. &
 Trajectory-level MSD and sinuosity, with UD used as a contrasting spatial diagnostic. \\
 
 S2 & Incorrect number of latent states. &
-One-, two-, three-, and four-state HMM-SSFs fitted to data generated with three states. &
+One-, two-, three-, and four-state HMM-SSF surrogates for data generated with three states. &
 Occupancy, state-conditioned movement, and trajectory geometry. \\
 
 S3 & Missing time variation in the transition matrix. &
@@ -1177,11 +1201,11 @@ No barrier response, common barrier response, and correct state-specific barrier
 Barrier crossing and state-specific crossing opportunities. \\
 
 S7 & Non-geometric residence times. &
-HMM-SSF fitted to trajectories generated from an HSMM-like state process. &
+Geometric HMM reference for trajectories generated from an HSMM-like state process. &
 Residence-time and geometric-dwell diagnostics, with occupancy as a negative control. \\
 
 S8 & Sensitivity to state uncertainty and weak state separation. &
-Correct HMM-SSF analyzed with Markov, Viterbi-conditioned, posterior path, and Viterbi-tube simulations. &
+Generating two-state reference used with Markov, Viterbi-conditioned, posterior-path, and Viterbi-tube simulations. &
 Robustness of state-process diagnostics to the state-assignment rule. \\
 \bottomrule
 \end{tabular}
@@ -1193,16 +1217,16 @@ Robustness of state-process diagnostics to the state-assignment rule. \\
 The data-generating process will be a two-state HMM-SSF with one encamped state
 and one travelling state. The two states will differ in step-length scale,
 turning-angle concentration, habitat-selection strength, and persistence. The
-fitted model will use the correct number of states, the correct habitat
-covariate, and the correct transition structure. This scenario is the
+candidate object uses the generating parameters and the simulated state path
+as its state reference. This scenario is the
 calibration check for the entire workflow. The expected result is that
 trajectory-level and state-process p-values are not systematically small,
-apart from finite-sample and state-decoding effects.
+apart from finite-sample and Monte Carlo effects.
 
 \paragraph{Scenario S1: single-state approximation to a two-state process.}
-The data-generating process will be the same as in S0, but the fitted
-comparison will include a one-state SSF and the correctly specified two-state
-HMM-SSF. This scenario tests the main motivation for the HMM extension of the
+The data-generating process will be the same as in S0, but the candidate
+comparison includes a one-state SSF surrogate and the correctly specified
+two-state HMM-SSF reference. This scenario tests the main motivation for the HMM extension of the
 single-state framework. The one-state model may reproduce parts of the spatial
 footprint, especially when the two states use similar areas, but it should
 struggle to reproduce displacement scaling and path geometry. The primary
@@ -1211,8 +1235,10 @@ compatibility alone does not imply dynamic adequacy.
 
 \paragraph{Scenario S2: incorrect number of states.}
 The data-generating process will contain three states: an encamped state, an
-intermediate movement state, and a travelling state. Candidate models with one,
-two, three, and four states will be fitted. The purpose is to distinguish
+intermediate movement state, and a travelling state. Candidate surrogates with
+one, two, three, and four states are constructed by mapping the simulated state
+sequence to the requested number of states and deriving the corresponding
+reference transitions. The purpose is to distinguish
 underfitting from overfitting. Models with too few states should show
 state-conditioned movement discrepancies, distorted occupancy, and possible
 MSD or sinuosity failures. Models with too many states may generate redundant
@@ -1222,8 +1248,9 @@ state-conditioned diagnostics.
 \paragraph{Scenario S3: missing time-varying transition structure.}
 The data-generating process will use a two-state HMM-SSF in which the
 transition matrix depends on a cyclic temporal covariate, such as time of day.
-The fitted comparison will include a fixed-TPM model and the correct
-time-varying-TPM model. The goal is to test whether the diagnostics detect
+The candidate comparison includes the time-averaged fixed TPM and the
+generating time-varying TPM, both with the simulated state path supplied as the
+state reference. The goal is to test whether the diagnostics detect
 temporal organization in the state process that is not visible from the
 state-specific movement kernels alone. The primary diagnostics are occupancy
 through time, switching rate, residence time, transition counts, and MSD.
@@ -1231,20 +1258,20 @@ through time, switching rate, residence time, transition counts, and MSD.
 \paragraph{Scenario S4: misspecified movement kernel.}
 The data-generating process will keep the correct state-transition and
 selection structure, but one state will have a movement distribution that is
-not available to the fitted simplified model. For example, the travelling
+not available to the simplified candidate. For example, the travelling
 state may have heavier-tailed step lengths or stronger directional persistence
-than the fitted kernel allows. The fitted comparison will include the
-simplified movement kernel and, if available, the correctly specified movement
-kernel. This scenario targets state-specific step-length discrepancies,
+than that candidate allows. The comparison includes the simplified movement
+kernel and the generating movement kernel, with the transition process and
+state path held fixed. This scenario targets state-specific step-length discrepancies,
 turning-angle concentration, within-state MSD, and global MSD.
 
 \paragraph{Scenario S5: misspecified habitat selection.}
 The data-generating process will include state-specific habitat selection. For
 example, the encamped state may strongly select high values of the habitat
 covariate, while the travelling state may respond weakly or in the opposite
-direction. Three fitted models will be compared: a model with no habitat
-effect, a model with a shared habitat coefficient across states, and the
-correct state-specific model. This scenario tests whether the UD diagnostic
+direction. Three candidate structures are compared: no habitat effect, a
+shared habitat coefficient across states, and the generating state-specific
+effect. This scenario tests whether the UD diagnostic
 and state-conditioned summaries can detect selection misspecification even
 when movement kernels and transition probabilities are otherwise adequate.
 
@@ -1252,7 +1279,7 @@ when movement kernels and transition probabilities are otherwise adequate.
 The data-generating process will include a linear barrier that affects
 movement differently by state. For example, the encamped state may rarely
 cross the barrier, while the travelling state may cross it with lower but
-nonzero resistance. Candidate fitted models will omit the barrier, include a
+nonzero resistance. Candidate structures will omit the barrier, include a
 common barrier effect, or include the correct state-specific barrier response.
 The primary diagnostic is the barrier-crossing statistic, interpreted jointly
 with state occupancy near the barrier and state-conditioned crossing
@@ -1261,32 +1288,51 @@ opportunities.
 \paragraph{Scenario S7: residence-time memory.}
 The data-generating process will use an HSMM-like state sequence with
 non-geometric residence times, while keeping HMM-like state-specific movement
-and selection kernels. The fitted model will be an HMM-SSF, so the fitted
-state process will impose geometric residence times. This scenario is designed
+and selection kernels. The comparison uses a geometric HMM reference whose
+mean dwell times match the semi-Markov design. This scenario is designed
 to answer whether the residence-time diagnostics can detect memory in the
 latent process. The expected signature is that residence-time and
 geometric-dwell diagnostics reject, while occupancy and average switching rate
 may remain compatible.
 
 \paragraph{Scenario S8: state uncertainty and weak state separation.}
-The data-generating process will be a correctly specified two-state HMM-SSF
-with weak separation between states. Two variants will be used: one where
-states differ mainly in movement and one where states differ mainly in habitat
-selection. The fitted model will be correct, but diagnostics will be computed
-using true simulated states, the Viterbi path, posterior state-path samples,
-and Viterbi-tube simulations. This scenario tests whether state-process
+The data-generating process will be a two-state HMM-SSF whose state-specific
+movement kernels and habitat coefficients are deliberately similar. The
+supplied candidate uses the generating transition and movement
+parameters, the simulated state path as its Viterbi reference, and controlled
+emission scores that induce weak separation. Diagnostics are computed using
+Markov, Viterbi-conditioned, posterior-path, and Viterbi-tube simulations. This scenario tests whether state-process
 conclusions are robust to state uncertainty or depend on a single decoded path.
 
 \paragraph{Reporting structure.}
-The final simulation section should report calibration and power separately.
-Calibration will be assessed from S0 using the distribution of p-values across
-replicate data sets. Diagnostic sensitivity will be summarized from S1--S8 as
-rejection frequencies by scenario and diagnostic family. Each scenario should
-also include one representative diagnostic plot, chosen to show the mechanism
-of failure rather than only the numerical p-value. Before implementation, the
-remaining fixed choices are the number of replicate data sets, the trajectory
-lengths, the number of available steps, and the Monte Carlo simulation count
-used inside each diagnostic test.
+Calibration is assessed from S0 using the distribution of p-values across
+replicate data sets. Diagnostic sensitivity is summarized from S1--S8 as
+rejection frequencies by scenario and diagnostic family. The generated outputs
+are embedded from \code{article/generated/} and
+\code{article/figures/simulation/}; rerunning
+\code{analysis/simulation\_study/run\_all.R} refreshes the article assets.
+
+\paragraph{Preliminary embedded run.}
+\maybeinput{generated/simulation_results_note.tex}
+\maybeinput{generated/simulation_settings.tex}
+\maybeinput{generated/simulation_scenario_sections.tex}
+\maybeinput{generated/simulation_status_table.tex}
+\maybeinput{generated/simulation_calibration_table.tex}
+\maybeinput{generated/simulation_rejection_table.tex}
+
+\begin{figure}[ht]
+\centering
+\maybeincludegraphics[width=0.72\linewidth]{figures/simulation/s0_calibration_pvalues.pdf}
+\caption{S0 calibration p-values from the embedded simulation-study run. The plot is generated by the article analysis scripts from the diagnostic table returned by \code{HMMSSFGenerativeRepair}.}
+\label{fig:s0-calibration-pvalues}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\maybeincludegraphics[width=0.92\linewidth]{figures/simulation/simulation_pvalue_heatmap.pdf}
+\caption{Median Monte Carlo p-values by scenario, model, and diagnostic in the embedded simulation-study run.}
+\label{fig:simulation-pvalue-heatmap}
+\end{figure}
 
 \FloatBarrier
 
@@ -1348,7 +1394,7 @@ p-value in this analysis.
 
 \begin{figure}[ht]
 \centering
-\maybeincludegraphics[width=0.82\linewidth]{../docs/articles/zebra-model-comparison_files/figure-html/global-pvalue-heatmap-1.png}
+\maybeincludegraphics[width=0.82\linewidth]{figures/zebra-pvalue-heatmap.png}
 \caption{Monte Carlo p-values for the trajectory-level zebra diagnostics.}
 \label{fig:zebra-pvalues}
 \end{figure}

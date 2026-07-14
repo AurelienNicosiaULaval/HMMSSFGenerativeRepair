@@ -11,7 +11,7 @@ simulate_generative_hmmssf(
   method = c("markov", "viterbi", "viterbi_tube", "posterior"),
   epsilon = NULL,
   n_state_paths = NULL,
-  parameter_uncertainty = TRUE,
+  parameter_uncertainty = FALSE,
   state_uncertainty = TRUE,
   start = c("observed", "stationary"),
   max_attempts = 1000,
@@ -33,10 +33,13 @@ simulate_generative_hmmssf(
 
 \item{n_state_paths}{Optional number of state paths.}
 
-\item{parameter_uncertainty}{Should parameter uncertainty be propagated?}
+\item{parameter_uncertainty}{Should the experimental parameter-uncertainty
+request be enabled? Kernel-specific remapping is not implemented, so fixed
+parameters are currently used with a warning when this is \code{TRUE}.}
 
-\item{state_uncertainty}{Should latent-state uncertainty be represented when
-the chosen method supports it?}
+\item{state_uncertainty}{Compatibility flag that must remain \code{TRUE}. Select
+the latent-path treatment with \code{method}; use \code{method = "viterbi"} for a
+fixed decoded path.}
 
 \item{start}{Start rule.}
 
