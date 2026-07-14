@@ -1,0 +1,47 @@
+\begin{table}[ht]
+\centering
+\caption{Execution status of the simulation scenarios. Scenarios marked not executed were intentionally excluded rather than replaced by ad hoc diagnostics.}
+\label{tab:simulation-status}
+\scriptsize
+\begin{tabular}{@{}p{0.07\linewidth}p{0.22\linewidth}p{0.19\linewidth}p{0.10\linewidth}p{0.25\linewidth}@{}}
+\toprule
+Scenario & Purpose & Model & Status & Note
+\\
+\midrule
+S0 & Calibration under a correct two-state HMM-SSF & Correct two-state HMM-SSF & success & diagnose\_hmmssf()
+\\
+S1 & Loss induced by collapsing two behavioural regimes into one & Correct two-state HMM-SSF & success & diagnose\_hmmssf()
+\\
+S1 & Loss induced by collapsing two behavioural regimes into one & One-state SSF surrogate & success & diagnose\_hmmssf()
+\\
+S2 & Incorrect number of latent states & 1-state HMM-SSF surrogate & success & diagnose\_hmmssf()
+\\
+S2 & Incorrect number of latent states & 2-state HMM-SSF surrogate & success & diagnose\_hmmssf()
+\\
+S2 & Incorrect number of latent states & 3-state HMM-SSF surrogate & success & diagnose\_hmmssf()
+\\
+S2 & Incorrect number of latent states & 4-state HMM-SSF surrogate & success & diagnose\_hmmssf()
+\\
+S3 & Missing time variation in the transition matrix & Fixed TPM HMM-SSF & success & diagnose\_hmmssf()
+\\
+S3 & Missing time variation in the transition matrix & Time-varying TPM HMM-SSF & success & diagnose\_hmmssf()
+\\
+S4 & Misspecified state-specific movement kernel & Correct movement kernel & success & diagnose\_hmmssf()
+\\
+S4 & Misspecified state-specific movement kernel & Simplified movement kernel & success & diagnose\_hmmssf()
+\\
+S5 & Misspecified habitat-selection structure & No habitat effect & success & diagnose\_hmmssf()
+\\
+S5 & Misspecified habitat-selection structure & Shared habitat effect & success & diagnose\_hmmssf()
+\\
+S5 & Misspecified habitat-selection structure & State-specific habitat effect & success & diagnose\_hmmssf()
+\\
+S6 & Misspecified barrier response & Barrier-response workflow & not executed & not executed: gmov unavailable
+\\
+S7 & Non-geometric residence times & Geometric HMM surrogate & success & diagnose\_hmmssf\_simulations()
+\\
+S8 & Sensitivity to state uncertainty and weak state separation & Weakly separated two-state HMM-SSF & success & diagnose\_hmmssf()
+\\
+\bottomrule
+\end{tabular}
+\end{table}

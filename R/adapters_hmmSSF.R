@@ -108,6 +108,18 @@ as_gmov_hmmssf_hmmSSF <- function(fit, observed_track = NULL, ...) {
   }
 
   data <- fit$args$data
+  kernels <- extract_state_specific_kernels(fit, required = FALSE)
+  if (is.null(kernels)) {
+    stop(
+      paste(
+        "Automatic reconstruction of state-specific generative kernels from a fitted",
+        "`hmmSSF` object is not implemented.",
+        "Use `diagnose_hmmssf_simulations()` with model-generated trajectories,",
+        "or supply a generic list with explicit `kernels`."
+      ),
+      call. = FALSE
+    )
+  }
   observed_track <- observed_track %||% hmmssf_observed_track(data)
   initial <- extract_initial_distribution(fit)
   transition <- extract_transition_probabilities(fit)
@@ -123,7 +135,7 @@ as_gmov_hmmssf_hmmSSF <- function(fit, observed_track = NULL, ...) {
       log_delta = safe_log(initial),
       log_gamma = log_gamma,
       log_emission = log_emission,
-      kernels = extract_state_specific_kernels(fit, required = FALSE),
+      kernels = kernels,
       habitat_function = NULL,
       domain = NULL,
       viterbi_path = extract_viterbi_path(fit, required = FALSE),
@@ -181,17 +193,32 @@ extract_hmmssf_parameters <- function(fit) {
 #' Extract transition probabilities
 #'
 #' @param fit A fitted object.
+#' @param new_data Optional prediction data for a fitted `hmmSSF` object. When
+#'   omitted, observed rows are recovered from `fit$args$data`.
 #'
 #' @return A transition matrix, transition array, or transition function.
 #' @export
-extract_transition_probabilities <- function(fit) {
+extract_transition_probabilities <- function(fit, new_data = NULL) {
   if (inherits(fit, "hmmSSF")) {
     if (!requireNamespace("hmmSSF", quietly = TRUE)) {
       stop("Package `hmmSSF` is required to extract transition probabilities.", call. = FALSE)
     }
-    gamma <- hmmSSF::predict_tpm(fit)
-    if (is.list(gamma) && !is.null(gamma$est)) {
-      gamma <- gamma$est
+    new_data <- hmmssf_transition_data(fit, new_data)
+    prediction <- hmmSSF::predict_tpm(
+      fit,
+      new_data = new_data,
+      return_CI = FALSE
+    )
+    gamma <- if (is.list(prediction)) {
+      prediction$mle %||% prediction$est
+    } else {
+      prediction
+    }
+    if (is.null(gamma)) {
+      stop(
+        "`hmmSSF::predict_tpm()` did not return transition probabilities in `mle` or `est`.",
+        call. = FALSE
+      )
     }
     return(gamma)
   }
@@ -199,6 +226,23 @@ extract_transition_probabilities <- function(fit) {
     return(fit$transition %||% fit$gamma)
   }
   stop("No transition-probability extractor is available for this object.", call. = FALSE)
+}
+
+hmmssf_transition_data <- function(fit, new_data = NULL) {
+  data <- new_data %||% fit$args$data
+  if (is.null(data) || !is.data.frame(data)) {
+    stop(
+      "Transition prediction data are unavailable. Supply `new_data` explicitly.",
+      call. = FALSE
+    )
+  }
+  if ("obs" %in% names(data)) {
+    data <- data[data$obs == 1, , drop = FALSE]
+  }
+  if (nrow(data) == 0L) {
+    stop("Transition prediction data contain no observed rows.", call. = FALSE)
+  }
+  data
 }
 
 #' Extract the initial distribution

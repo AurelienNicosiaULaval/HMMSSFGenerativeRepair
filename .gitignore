@@ -3,3 +3,19 @@
 *.Rcheck/
 inst/doc/
 .Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
+tmp/
+article/build-audit*/
+
+# Simulation code is versioned, but bulky and machine-specific run artifacts
+# are not. Keep the compact CSV evidence used by the embedded article figures.
+analysis/simulation_study/results/*
+!analysis/simulation_study/results/article/
+analysis/simulation_study/results/article/*
+!analysis/simulation_study/results/article/simulation_run_metadata.csv
+!analysis/simulation_study/results/article/simulation_status.csv
+!analysis/simulation_study/results/article/simulation_diagnostics.csv
+!analysis/simulation_study/results/article/simulation_rejection_summary.csv
+!analysis/simulation_study/results/article/simulation_calibration_summary.csv

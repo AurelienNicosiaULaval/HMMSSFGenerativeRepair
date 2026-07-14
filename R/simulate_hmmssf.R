@@ -83,9 +83,12 @@ simulate_step_from_state <- function(
 #' @param method Simulation method.
 #' @param epsilon Viterbi tube tolerance.
 #' @param n_state_paths Optional number of state paths.
-#' @param parameter_uncertainty Should parameter uncertainty be propagated?
-#' @param state_uncertainty Should latent-state uncertainty be represented when
-#'   the chosen method supports it?
+#' @param parameter_uncertainty Should the experimental parameter-uncertainty
+#'   request be enabled? Kernel-specific remapping is not implemented, so fixed
+#'   parameters are currently used with a warning when this is `TRUE`.
+#' @param state_uncertainty Compatibility flag that must remain `TRUE`. Select
+#'   the latent-path treatment with `method`; use `method = "viterbi"` for a
+#'   fixed decoded path.
 #' @param start Start rule.
 #' @param max_attempts Maximum simulation attempts.
 #' @param seed Optional seed.
@@ -101,7 +104,7 @@ simulate_generative_hmmssf <- function(
   method = c("markov", "viterbi", "viterbi_tube", "posterior"),
   epsilon = NULL,
   n_state_paths = NULL,
-  parameter_uncertainty = TRUE,
+  parameter_uncertainty = FALSE,
   state_uncertainty = TRUE,
   start = c("observed", "stationary"),
   max_attempts = 1000,
@@ -111,6 +114,16 @@ simulate_generative_hmmssf <- function(
 ) {
   method <- match.arg(method)
   start <- match.arg(start)
+  if (!isTRUE(state_uncertainty)) {
+    stop(
+      paste(
+        "`state_uncertainty = FALSE` is not a separate simulation mode.",
+        "Select the latent-path treatment with `method`;",
+        "use `method = 'viterbi'` for a fixed decoded path."
+      ),
+      call. = FALSE
+    )
+  }
   if (!is.null(seed)) {
     set.seed(seed)
   }

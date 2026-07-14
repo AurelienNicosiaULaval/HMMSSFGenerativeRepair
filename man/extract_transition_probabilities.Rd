@@ -4,10 +4,13 @@
 \alias{extract_transition_probabilities}
 \title{Extract transition probabilities}
 \usage{
-extract_transition_probabilities(fit)
+extract_transition_probabilities(fit, new_data = NULL)
 }
 \arguments{
 \item{fit}{A fitted object.}
+
+\item{new_data}{Optional prediction data for a fitted \code{hmmSSF} object. When
+omitted, observed rows are recovered from \code{fit$args$data}.}
 }
 \value{
 A transition matrix, transition array, or transition function.

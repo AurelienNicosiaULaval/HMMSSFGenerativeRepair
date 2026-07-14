@@ -394,9 +394,19 @@ library(raster)
 library(ggplot2)
 library(survival)
 
-root_dir <- "/Users/aureliennicosia/Documents/validHmmSSF"
-hmmssf_repo <- file.path(root_dir, "hmmSSF")
-out_dir <- file.path(root_dir, "zebra_validation")
+package_dir <- normalizePath(".", mustWork = TRUE)
+root_dir <- normalizePath(
+  Sys.getenv("VALIDHMMSSF_ROOT", file.path(package_dir, "..")),
+  mustWork = FALSE
+)
+hmmssf_repo <- normalizePath(
+  Sys.getenv("HMMSSF_REPO", file.path(root_dir, "hmmSSF")),
+  mustWork = FALSE
+)
+out_dir <- Sys.getenv(
+  "ZEBRA_MODEL_COMPARISON_OUT_DIR",
+  file.path(root_dir, "zebra_validation")
+)
 dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
 
 source(file.path(hmmssf_repo, "inst/functions/cov_df.R"))

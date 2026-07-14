@@ -33,6 +33,9 @@ interpret_one_row <- function(p_value, sharpness_label, warning = "", alpha = 0.
   if (p_value < alpha) {
     return("fail")
   }
+  if (identical(sharpness_label, "not_requested")) {
+    return("pass_sharpness_not_requested")
+  }
   if (sharpness_label == "sharp") {
     return("pass_sharp")
   }

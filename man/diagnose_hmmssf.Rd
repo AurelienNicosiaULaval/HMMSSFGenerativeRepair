@@ -15,7 +15,7 @@ diagnose_hmmssf(
     "state_conditioned_step_length", "state_conditioned_turning_angle",
     "state_conditioned_ud", "habitat_use_by_state"),
   sharpness = TRUE,
-  parameter_uncertainty = TRUE,
+  parameter_uncertainty = FALSE,
   epsilon = NULL,
   barriers = NULL,
   raster_template = NULL,
@@ -34,9 +34,12 @@ diagnose_hmmssf(
 
 \item{diagnostics}{Diagnostic names.}
 
-\item{sharpness}{Should sharpness be computed?}
+\item{sharpness}{Should sharpness be reported and used in interpretation?}
 
-\item{parameter_uncertainty}{Should parameter uncertainty be requested?}
+\item{parameter_uncertainty}{Should the experimental parameter-uncertainty
+request be enabled? Kernel-specific remapping is not implemented, so the
+current simulator uses fixed parameters and reports a warning when this is
+\code{TRUE}.}
 
 \item{epsilon}{Viterbi tube tolerance.}
 

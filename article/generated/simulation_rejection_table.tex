@@ -1,0 +1,51 @@
+\begin{table}[ht]
+\centering
+\caption{Model-method summary of diagnostic rejection frequencies in the embedded simulation run. Frequencies are row-weighted over finite diagnostic p-values.}
+\label{tab:simulation-rejection-summary}
+\scriptsize
+\begin{tabular}{@{}p{0.06\linewidth}p{0.27\linewidth}p{0.12\linewidth}p{0.08\linewidth}p{0.18\linewidth}p{0.13\linewidth}@{}}
+\toprule
+Scenario & Model & Method & Rows & Rejection frequency & Median p-value
+\\
+\midrule
+S0 & Correct two-state HMM-SSF & Markov & 450 & 0.03 & 0.54
+\\
+S1 & Correct two-state HMM-SSF & Markov & 450 & 0.04 & 0.56
+\\
+S1 & One-state SSF surrogate & Markov & 275 & 0.41 & 0.40
+\\
+S2 & 1-state HMM-SSF surrogate & Markov & 275 & 0.45 & 0.24
+\\
+S2 & 2-state HMM-SSF surrogate & Markov & 450 & 0.16 & 0.62
+\\
+S2 & 3-state HMM-SSF surrogate & Markov & 600 & 0.01 & 0.66
+\\
+S2 & 4-state HMM-SSF surrogate & Markov & 750 & 0.30 & 0.43
+\\
+S3 & Fixed TPM HMM-SSF & Markov & 450 & 0.23 & 0.28
+\\
+S3 & Time-varying TPM HMM-SSF & Markov & 400 & 0.04 & 0.48
+\\
+S4 & Correct movement kernel & Markov & 450 & 0.02 & 0.46
+\\
+S4 & Simplified movement kernel & Markov & 450 & 0.24 & 0.34
+\\
+S5 & No habitat effect & Markov & 450 & 0.03 & 0.58
+\\
+S5 & Shared habitat effect & Markov & 450 & 0.04 & 0.58
+\\
+S5 & State-specific habitat effect & Markov & 450 & 0.04 & 0.58
+\\
+S7 & Geometric HMM surrogate & HSMM vs HMM & 450 & 0.24 & 0.49
+\\
+S8 & Weakly separated two-state HMM-SSF & Markov & 450 & 0.07 & 0.48
+\\
+S8 & Weakly separated two-state HMM-SSF & Posterior & 450 & 0.03 & 0.60
+\\
+S8 & Weakly separated two-state HMM-SSF & Viterbi & 450 & 0.02 & 0.87
+\\
+S8 & Weakly separated two-state HMM-SSF & Viterbi tube & 450 & 0.37 & 0.20
+\\
+\bottomrule
+\end{tabular}
+\end{table}

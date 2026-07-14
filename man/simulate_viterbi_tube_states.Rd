@@ -36,6 +36,7 @@ A list containing sampled states and path diagnostics.
 The epsilon Viterbi tube is the set of paths whose log joint likelihood is
 within \code{epsilon} of the Viterbi path. This implementation uses dynamic
 programming max-suffix bounds and stochastic traceback constrained by the
-tube threshold. It is exact for the max-score constraint used here, but it
-samples stochastically rather than enumerating all paths.
+tube threshold. Every retained path satisfies the score constraint. The
+stochastic traceback is a sensitivity sampler and is not an exact draw from
+the posterior distribution conditional on the tube.
 }

@@ -6,6 +6,7 @@ test_that("Viterbi-tube paths are within epsilon", {
   expect_equal(ncol(tube$states), 20L)
   expect_true(all(tube$path_diagnostics$delta_from_viterbi <= epsilon + 1e-8))
   expect_true(all(tube$states >= 1 & tube$states <= 2))
+  expect_match(tube$sampling_target, "not the exact posterior")
 })
 
 test_that("Viterbi-tube paths work for a one-state model", {

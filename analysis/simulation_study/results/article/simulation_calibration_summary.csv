@@ -1,0 +1,13 @@
+"diagnostic","n_rows","median_p_value","minimum_p_value","maximum_p_value"
+"msd",25,0.48,0.06,1
+"sinuosity",25,0.52,0.04,1
+"state_conditioned_msd",50,0.43,0.06,1
+"state_conditioned_step_length",50,0.57,0.06,1
+"state_conditioned_turning_angle",50,0.43,0.04,1
+"state_occupancy",50,0.6,0.04,0.98
+"state_occupancy_total_variation",25,0.6,0.04,0.98
+"state_residence_geometric",50,0.6,0.02,1
+"state_residence_time",50,0.62,0.06,1
+"switching_rate",25,0.48,0.02,1
+"transition_counts",25,0.6,0.04,1
+"ud_wasserstein",25,0.48,0.02,1

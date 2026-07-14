@@ -10,8 +10,8 @@ Authors@R:
     )
 Description: Provides simulation, compatibility, sharpness, and interpretation
     diagnostics for hidden Markov step-selection models. The package is a
-    development scaffold for extending gmov-style generative validation to
-    HMM-SSF and HMM-iSSA models while keeping latent-chain, state-kernel, and
+    research prototype extending gmov-style generative validation to HMM-SSF
+    and HMM-iSSA models while keeping latent-chain, state-kernel, and
     state-decoding uncertainty diagnostics separate.
 URL: https://github.com/AurelienNicosiaULaval/HMMSSFGenerativeRepair,
     https://aureliennicosiaulaval.github.io/HMMSSFGenerativeRepair/

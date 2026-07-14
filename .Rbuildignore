@@ -6,3 +6,7 @@
 ^README\.Rmd$
 ^HMMSSFGenerativeRepair\.Rcheck$
 ^HMMSSFGenerativeRepair_[0-9.]+\.tar\.gz$
+^analysis$
+^article$
+^COLLABORATION\.md$
+^tmp$

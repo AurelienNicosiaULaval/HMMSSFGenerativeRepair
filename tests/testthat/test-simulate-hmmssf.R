@@ -28,3 +28,16 @@ test_that("Viterbi-fixed simulation preserves the exact state sequence", {
   expect_true(all(sim$simulated_states[2, ] == fit$viterbi_path))
   expect_match(paste(sim$warnings, collapse = " "), "diagnostic only")
 })
+
+test_that("state uncertainty is selected through the method", {
+  fit <- example_hmmssf_list(n = 20, seed = 14)
+  expect_error(
+    simulate_generative_hmmssf(
+      fit = fit,
+      observed_track = fit$observed_track,
+      n_sims = 2,
+      state_uncertainty = FALSE
+    ),
+    "not a separate simulation mode"
+  )
+})

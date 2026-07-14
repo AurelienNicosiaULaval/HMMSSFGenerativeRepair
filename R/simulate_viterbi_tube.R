@@ -3,8 +3,9 @@
 #' The epsilon Viterbi tube is the set of paths whose log joint likelihood is
 #' within `epsilon` of the Viterbi path. This implementation uses dynamic
 #' programming max-suffix bounds and stochastic traceback constrained by the
-#' tube threshold. It is exact for the max-score constraint used here, but it
-#' samples stochastically rather than enumerating all paths.
+#' tube threshold. Every retained path satisfies the score constraint. The
+#' stochastic traceback is a sensitivity sampler and is not an exact draw from
+#' the posterior distribution conditional on the tube.
 #'
 #' @param fit Adapted object or object accepted by [as_gmov_hmmssf()].
 #' @param observed_track Optional observed track.
@@ -84,6 +85,10 @@ simulate_viterbi_tube_states <- function(
   list(
     states = paths,
     method = "viterbi_tube",
+    sampling_target = paste(
+      "Score-constrained stochastic traceback;",
+      "not the exact posterior conditional on the tube."
+    ),
     epsilon = epsilon,
     viterbi_path = v_path,
     viterbi_score = v_score,

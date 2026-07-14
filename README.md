@@ -1,39 +1,62 @@
 # HMMSSFGenerativeRepair
 
-Minimal R package for generative validation of hidden Markov
-step-selection functions (HMM-SSF). The package simulates trajectories from
-fitted HMM-SSF-like models, compares observed and simulated movement patterns,
-and reports Monte Carlo diagnostic p-values.
+Research prototype for generative validation of hidden Markov step-selection
+functions (HMM-SSFs). The package simulates trajectories from explicit
+HMM-SSF-compatible components, compares observed and simulated movement
+patterns, and reports Monte Carlo diagnostic p-values together with diagnostic
+sharpness.
 
-The package is designed as a private GitHub research package. It keeps the
-simulation strategy explicit because different strategies answer different
-diagnostic questions.
+The repository also contains the current manuscript and its reproducible
+simulation-study workflow.
+
+## Start here
+
+For manuscript review, use this reading order:
+
+1. `article/build/main.pdf`: current compiled manuscript.
+2. `article/main.tex`: editable manuscript source.
+3. `COLLABORATION.md`: review scope, verified status, and known limits.
+4. `analysis/simulation_study/README.md`: simulation design and reproduction.
+5. `R/` and `tests/testthat/`: package implementation and tests.
+
+## Current manuscript evidence
+
+The embedded simulation results are preliminary. They use 25 replicate data
+sets per executed scenario, 49 Monte Carlo simulations per diagnostic call,
+and trajectories of length 350. Scenario S6, the barrier-response scenario,
+was not executed. The embedded simulation scenarios construct controlled
+candidate model objects from supplied parameters and state paths; they do not
+re-estimate an HMM-SSF in every replicate.
+
+The zebra example is a separate empirical workflow based on fitted `hmmSSF`
+models and precomputed Markov simulations. The multi-state optimizers in that
+workflow returned convergence code 1, so the example is presented as a
+diagnostic screen rather than a final model-selection result.
 
 ## Installation
 
-From a local checkout:
+Clone with SSH and install from the repository root:
 
-```r
-devtools::install("HMMSSF_GenerativeRepair")
+```sh
+git clone git@github.com:AurelienNicosiaULaval/HMMSSFGenerativeRepair.git
+cd HMMSSFGenerativeRepair
+Rscript -e 'devtools::install(".")'
 ```
 
-After creating a private GitHub repository under the expected name:
-
-```r
-remotes::install_github("AurelienNicosiaULaval/HMMSSFGenerativeRepair")
-```
-
-If the private repository uses a different name, replace the owner and
-repository in the command above.
+The published package documentation is available at
+<https://aureliennicosiaulaval.github.io/HMMSSFGenerativeRepair/>.
 
 ## Quick start
 
 ```r
+# Load package
 library(HMMSSFGenerativeRepair)
 
+# Create the reproducible generic example
 fit <- example_hmmssf_list(n = 60, seed = 123)
 observed_track <- fit$observed_track
 
+# Run generative diagnostics
 diagnosis <- diagnose_hmmssf(
   fit = fit,
   observed_track = observed_track,
@@ -60,104 +83,77 @@ summary(diagnosis)
 plot(diagnosis, method = "markov")
 ```
 
-The main outputs are:
+The diagnostic table reports observed and simulated discrepancies, Monte Carlo
+p-values, their finite-simulation resolution, and sharpness labels. State
+diagnostics also identify whether the observed state path was decoded or
+supplied.
 
-- `observed_statistic`: diagnostic statistic for the observed trajectory.
-- `simulated_median`: median of the simulated diagnostic statistics.
-- `simulated_q025` and `simulated_q975`: simulation envelope.
-- `p_value`: Monte Carlo p-value.
-- `interpretation_label`: compact diagnostic label.
+## Simulation strategies
 
-For clarity, the diagnostic table also includes explicit aliases:
+`diagnose_hmmssf()` supports four latent-path strategies:
 
-- `observed_discrepancy`
-- `simulated_discrepancy_median`
-- `simulated_discrepancy_q025`
-- `simulated_discrepancy_q975`
-- `mc_p_value`
-- `mc_p_value_resolution`
-
-State diagnostics include a `state_reference` note because empirical state
-paths are usually decoded, while simulated state paths are generated or supplied.
-
-## Four simulation strategies
-
-`diagnose_hmmssf()` can use one or several simulation strategies:
-
-```r
-methods = c("markov", "viterbi", "viterbi_tube", "posterior")
-```
-
-The strategies differ only in how the latent state path is generated. Once a
-state path has been chosen, the package simulates spatial steps using the
-state-specific movement and selection kernel.
-
-| Method | Latent state path | Main diagnostic question |
+| Method | Latent path | Intended use |
 | --- | --- | --- |
-| `markov` | Simulated from the fitted transition model | Does the full HMM-SSF generative model reproduce the trajectory? |
-| `viterbi` | Fixed to the Viterbi path | If the decoded states are fixed, do the state-specific SSF kernels reproduce movement? |
-| `viterbi_tube` | Sampled among paths close to Viterbi | Are conclusions sensitive to near-optimal latent paths? |
-| `posterior` | Sampled from posterior state information | Are conclusions sensitive to latent-state uncertainty? |
+| `markov` | Simulated from the transition model | Full generative validation and forward prediction |
+| `viterbi` | Fixed to the decoded Viterbi path | Conditional diagnostic of state-specific kernels |
+| `posterior` | Sampled by forward-filtering backward-sampling | Sensitivity to posterior state uncertainty |
+| `viterbi_tube` | Score-constrained stochastic traceback near the Viterbi optimum | Sensitivity analysis around high-scoring paths |
 
-For a model with one state, all four latent-state strategies collapse to the
-same single-state path. The relevant validation then becomes the original
-trajectory-level generative validation: observed trajectory versus simulated
-trajectories, mainly through UD, MSD, sinuosity, and other global movement
-diagnostics.
+The Viterbi-tube sampler restricts paths by log joint score. It is not an exact
+draw from the posterior distribution conditional on the tube.
 
-## pkgdown site
+## Reproduction
 
-The package includes a minimal pkgdown configuration and a prebuilt site in
-`docs/`.
-
-GitHub does not render the package HTML files as a website automatically. From
-a local clone, open:
-
-```text
-docs/index.html
-docs/articles/hmmssf-generative-validation.html
-docs/articles/diagnostic-criteria-summary.html
-docs/articles/hsmm-ssf-memory-diagnostic.html
-docs/articles/zebra-model-comparison.html
-```
-
-For example, from R:
-
-```r
-browseURL("docs/index.html")
-browseURL("docs/articles/zebra-model-comparison.html")
-```
-
-To rebuild the site locally:
-
-```r
-pkgdown::build_site("HMMSSF_GenerativeRepair")
-```
-
-The source vignettes are also available in:
-
-```text
-vignettes/hmmssf-generative-validation.Rmd
-vignettes/diagnostic-criteria-summary.Rmd
-vignettes/hsmm-ssf-memory-diagnostic.Rmd
-vignettes/zebra-model-comparison.Rmd
-```
-
-GitHub Pages can serve the `docs/` folder as a website, but it should only be
-enabled after confirming the intended site visibility for this private
-repository.
-
-## Private GitHub setup
-
-Example SSH workflow:
+Run the package tests:
 
 ```sh
-cd HMMSSF_GenerativeRepair
-git init
-git add .
-git commit -m "Initial HMM-SSF generative validation package"
-git remote add origin git@github.com:AurelienNicosiaULaval/HMMSSFGenerativeRepair.git
-git push -u origin main
+Rscript -e 'testthat::test_local(".", reporter = "summary")'
 ```
 
-Create the GitHub repository as private before pushing.
+Run the lightweight end-to-end simulation workflow:
+
+```sh
+Rscript -e 'devtools::install(".")'
+SIM_MODE=smoke Rscript analysis/simulation_study/run_all.R
+```
+
+Regenerate the article tables and figures from the tracked article-run CSV
+files, without rerunning the simulations:
+
+```sh
+Rscript analysis/simulation_study/render_existing_results.R
+```
+
+Compile the article:
+
+```sh
+cd article
+latexmk -pdf -interaction=nonstopmode -halt-on-error -outdir=build main.tex
+```
+
+## Current implementation boundaries
+
+- Generic list objects with explicit transition and kernel components are the
+  fully supported direct-simulation interface.
+- Automatic reconstruction of state-specific generative kernels from a fitted
+  `hmmSSF` object is not implemented. For those fits, use
+  `diagnose_hmmssf_simulations()` with trajectories generated by the original
+  model workflow, or provide an explicit generic adapter object.
+- Parameter uncertainty is not yet propagated into state-specific kernels.
+- Barrier, state-conditioned utilization-distribution, and habitat-use
+  diagnostics require application-specific inputs and are not generally
+  implemented by the current package interface.
+- Article-scale simulation defaults are computationally expensive. Inspect
+  `analysis/simulation_study/README.md` before starting a full run.
+
+## Repository structure
+
+```text
+R/                            Package implementation
+tests/testthat/               Unit tests
+analysis/simulation_study/    Simulation designs and article asset generation
+article/                      Manuscript source, generated assets, and PDF
+inst/extdata/                 Compact zebra result tables
+vignettes/                    Package and empirical workflow documentation
+docs/                         Published pkgdown site
+```
